@@ -1,6 +1,6 @@
 using UnityEngine;
 using UnityEngine.InputSystem;
-
+using UnityEngine.SceneManagement;
 
 
 public class PlayController : MonoBehaviour
@@ -10,20 +10,77 @@ public class PlayController : MonoBehaviour
     public Transform groundCheck;
     public LayerMask groundLayer;
 
+
     private Rigidbody2D rb;
     private bool isGrounded;
     private float moveInput;
+    private bool isGiant = false;
+
+
+    private void OnTriggerEnter2D(Collider2D collision)
+    {
+        if (collision.CompareTag("Respawn"))
+        {
+            SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
+        }
+
+        if (collision.CompareTag("Finish"))
+        {
+            collision.GetComponent<LevelObject>().MoveTONextLevel();
+        }
+
+        if (collision.CompareTag("Enemy"))
+        {
+            if (isGiant)
+                Destroy(collision.gameObject);
+            else
+            {
+                SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
+            }
+
+            if (collision.CompareTag("Item"))
+            {
+                isGiant = true;
+                Invoke(nameof(ResetGiant), 3f); //3초 뒤에 isGiant룰 없애겠다.
+                Destroy(collision.gameObject);
+            }
+        }
+    }
+     void ResetGiant()
+    {
+        isGiant = false;
+    }
+
 
     private void Awake()
     {
         rb = GetComponent<Rigidbody2D>();
     }
 
-    private void Update()
+    void Update()
     {
         rb.linearVelocity = new Vector2(moveInput * moveSpeed, rb.linearVelocity.y);
 
-        isGrounded = Physics2D.OverlapCircle(groundCheck.position, 0.2f, groundLayer);
+
+        if (isGiant)
+        {
+            if (moveInput < 0)
+                transform.localScale = new Vector3(2, 2, 2);
+            else if (moveInput > 0)
+            {
+                transform.localScale = new Vector3(-2, 2, 2);
+            }
+        }
+        else
+        {
+            if (moveInput < 0)
+                transform.localScale = new Vector3(1, 1, 1);
+            else if (moveInput > 0)
+                transform.localScale = new Vector3(-1, 1, 1);
+
+        }
+
+            isGrounded = Physics2D.OverlapCircle(groundCheck.position, 2f, groundLayer);
     }
 
 
